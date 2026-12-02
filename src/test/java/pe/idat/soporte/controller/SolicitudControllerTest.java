@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -21,11 +22,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Prueba la API completa por HTTP: validaciones, códigos de estado y formato de error.
- * Cada prueba crea sus propios datos porque el contexto (y la memoria) se comparte entre pruebas.
+ * Cada prueba crea sus propios datos porque el contexto (y la base) se comparte entre pruebas.
+ * Corre como el administrador; el login y el token se prueban aparte en SeguridadTest.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@WithMockUser(roles = "ADMIN")
 class SolicitudControllerTest {
 
     @Autowired

@@ -8,6 +8,9 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -39,6 +42,35 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ReglaNegocioException.class)
     public ResponseEntity<ErrorResponse> reglaNegocio(ReglaNegocioException ex, HttpServletRequest req) {
         return responder(HttpStatus.CONFLICT, ex.getMessage(), req, Map.of());
+    }
+
+    /** Login con usuario o clave incorrectos. */
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ErrorResponse> credencialesInvalidas(BadCredentialsException ex, HttpServletRequest req) {
+        return responder(HttpStatus.UNAUTHORIZED, "Usuario o clave incorrectos", req, Map.of());
+    }
+
+    /** Ruta protegida sin token, o con un token vencido o alterado. */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> noAutenticado(AuthenticationException ex, HttpServletRequest req) {
+        return responder(HttpStatus.UNAUTHORIZED,
+                "Inicie sesión en /api/v1/auth/login y envíe el token en el encabezado Authorization: Bearer <token>",
+                req, Map.of());
+    }
+
+    /** El usuario tiene token válido pero su rol no le permite esa ruta. */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> accesoDenegado(AccessDeniedException ex, HttpServletRequest req) {
+        return responder(HttpStatus.FORBIDDEN, "No tiene permiso para esta operación", req, Map.of());
+    }
+
+    /** La API externa de tipo de cambio falló: el problema no es de la petición, por eso 503 y no 500. */
+    @ExceptionHandler(TipoCambioNoDisponibleException.class)
+    public ResponseEntity<ErrorResponse> tipoCambioNoDisponible(TipoCambioNoDisponibleException ex,
+                                                                HttpServletRequest req) {
+        log.warn("Tipo de cambio no disponible: {}", ex.getMessage(), ex.getCause());
+        return responder(HttpStatus.SERVICE_UNAVAILABLE,
+                ex.getMessage() + "; intente de nuevo en unos minutos", req, Map.of());
     }
 
     /** Errores de @Valid: devuelve el mensaje de cada campo inválido. */

@@ -19,11 +19,13 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pe.idat.soporte.dto.AsignacionTecnicoRequest;
 import pe.idat.soporte.dto.CambioEstadoRequest;
+import pe.idat.soporte.dto.CostoDolaresResponse;
 import pe.idat.soporte.dto.SolicitudRequest;
 import pe.idat.soporte.dto.SolicitudResponse;
 import pe.idat.soporte.model.EstadoSolicitud;
 import pe.idat.soporte.model.Prioridad;
 import pe.idat.soporte.service.SolicitudService;
+import pe.idat.soporte.service.TipoCambioService;
 
 import java.net.URI;
 import java.util.List;
@@ -34,9 +36,11 @@ import java.util.List;
 public class SolicitudController {
 
     private final SolicitudService solicitudService;
+    private final TipoCambioService tipoCambioService;
 
-    public SolicitudController(SolicitudService solicitudService) {
+    public SolicitudController(SolicitudService solicitudService, TipoCambioService tipoCambioService) {
         this.solicitudService = solicitudService;
+        this.tipoCambioService = tipoCambioService;
     }
 
     @PostMapping
@@ -67,6 +71,17 @@ public class SolicitudController {
     @ApiResponse(responseCode = "404", description = "La solicitud no existe")
     public SolicitudResponse obtener(@PathVariable Long id) {
         return solicitudService.obtener(id);
+    }
+
+    @GetMapping("/{id}/costo-dolares")
+    @Operation(summary = "Costo de la solicitud en dólares",
+            description = "Convierte el costo en soles con el tipo de cambio del día de la API externa")
+    @ApiResponse(responseCode = "200", description = "Costo convertido")
+    @ApiResponse(responseCode = "404", description = "La solicitud no existe")
+    @ApiResponse(responseCode = "409", description = "La solicitud no tiene costo registrado")
+    @ApiResponse(responseCode = "503", description = "La API de tipo de cambio no respondió")
+    public CostoDolaresResponse costoEnDolares(@PathVariable Long id) {
+        return tipoCambioService.costoEnDolares(id);
     }
 
     @PutMapping("/{id}")
