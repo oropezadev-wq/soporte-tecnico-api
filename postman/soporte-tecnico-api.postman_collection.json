@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "API de Solicitudes de Soporte Técnico",
-    "description": "Pruebas funcionales de todos los endpoints. Ejecutar en orden con el Runner de Postman: cada petición guarda los ids que usan las siguientes.",
+    "description": "Pruebas funcionales de todos los endpoints. Ejecutar en orden con el Runner de Postman: la primera petición inicia sesión y guarda el token, que la colección envía en todas las demás (Authorization: Bearer); cada petición guarda los ids que usan las siguientes.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -24,9 +24,145 @@
     {
       "key": "sufijo",
       "value": ""
+    },
+    {
+      "key": "adminUsuario",
+      "value": "admin"
+    },
+    {
+      "key": "adminClave",
+      "value": "admin"
+    },
+    {
+      "key": "token",
+      "value": ""
     }
   ],
   "item": [
+    {
+      "name": "0. Autenticación",
+      "item": [
+        {
+          "name": "Iniciar sesión",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsuario}}\",\n  \"password\": \"{{adminClave}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"tipo = Bearer\", () => pm.expect(pm.response.json().tipo).to.eql(\"Bearer\"));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ruta protegida sin token (401)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/solicitudes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "solicitudes"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clave incorrecta (401)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsuario}}\",\n  \"password\": \"clave-equivocada\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"mensaje = Usuario o clave incorrectos\", () => pm.expect(pm.response.json().mensaje).to.eql(\"Usuario o clave incorrectos\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "1. Clientes",
       "item": [
@@ -428,7 +564,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"El sistema de facturación no abre\",\n  \"descripcion\": \"Al iniciar muestra un error de licencia vencida.\",\n  \"prioridad\": \"ALTA\",\n  \"clienteId\": {{clienteId}}\n}"
+              "raw": "{\n  \"titulo\": \"El sistema de facturación no abre\",\n  \"descripcion\": \"Al iniciar muestra un error de licencia vencida.\",\n  \"prioridad\": \"ALTA\",\n  \"costo\": 150.00,\n  \"clienteId\": {{clienteId}}\n}"
             }
           },
           "event": [
@@ -540,6 +676,40 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Costo en dólares",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/solicitudes/{{solicitudId}}/costo-dolares",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "solicitudes",
+                "{{solicitudId}}",
+                "costo-dolares"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"costoSoles = 150\", () => pm.expect(r.costoSoles).to.eql(150));",
+                  "pm.test(\"costoDolares = costoSoles / tipoCambio\", () => pm.expect(r.costoDolares).to.be.closeTo(r.costoSoles / r.tipoCambio, 0.01));"
                 ]
               }
             }
@@ -1048,6 +1218,55 @@
           ]
         }
       ]
+    },
+    {
+      "name": "5. Tipo de cambio",
+      "item": [
+        {
+          "name": "Consultar tipo de cambio (sin token)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tipo-cambio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tipo-cambio"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 USD en PEN\", () => { pm.expect(pm.response.json().monedaBase).to.eql(\"USD\"); pm.expect(pm.response.json().moneda).to.eql(\"PEN\"); });",
+                  "pm.test(\"valor mayor que 0\", () => pm.expect(pm.response.json().valor).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  }
 }
